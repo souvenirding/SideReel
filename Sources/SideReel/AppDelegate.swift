@@ -34,6 +34,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         ) { [weak self] _ in
             self?.checkSchedule()
         }
+        let dnc = DistributedNotificationCenter.default()
+        // 系统自行锁屏（息屏/屏保）时停止播放，否则解锁后还得再退出一次才能进桌面
+        dnc.addObserver(
+            forName: NSNotification.Name("com.apple.screenIsLocked"),
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            guard let self, self.slideshow.isRunning else { return }
+            NSLog("SideReel: system locked during playback, stopping")
+            self.slideshow.stop()
+        }
+        dnc.addObserver(
+            forName: NSNotification.Name("com.apple.screenIsUnlocked"),
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.idleMonitor.suppressUntilActivity()
+        }
 
         if UserDefaults.standard.string(forKey: ConfigKeys.folderPath)?.isEmpty != false {
             // 状态栏在启动后需要短暂时间才能锚定 popover
